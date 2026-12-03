@@ -55,11 +55,15 @@ class CustomAuthenticationProviderTest {
                 new CustomAuthenticationProvider(
                         mock(BackendApiClient.class), new TokenStore());
 
+        // getName() de UsernamePasswordAuthenticationToken nunca es null;
+        // usamos un mock para ejercer la rama username == null.
+        Authentication auth = mock(Authentication.class);
+        when(auth.getName()).thenReturn(null);
+        when(auth.getCredentials()).thenReturn("clave");
+
         assertThrows(
                 BadCredentialsException.class,
-                () -> provider.authenticate(
-                        UsernamePasswordAuthenticationToken.unauthenticated(
-                                null, "clave")));
+                () -> provider.authenticate(auth));
     }
 
     @Test

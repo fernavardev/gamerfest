@@ -163,7 +163,7 @@ class BackendApiClientTest {
                 .andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
 
         List<Evento> eventos = client.listarEventos(
-                "  ", "", " ", null, "   ", null, "");
+                "  ", "", " ", "  ", "   ", null, "");
 
         assertTrue(eventos.isEmpty());
         server.verify();

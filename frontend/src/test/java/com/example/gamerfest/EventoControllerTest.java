@@ -145,7 +145,7 @@ class EventoControllerTest {
         when(client.listarComentarios(any(HttpSession.class), eq(1L)))
                 .thenReturn(List.of());
 
-        mvc.perform(get("/eventos/1"))
+        mvc.perform(get("/eventos/1").principal(autenticado("alguien@test.com")))
                 .andExpect(status().isOk())
                 .andExpect(view().name("detalle-evento"))
                 .andExpect(model().attribute("evento", evento))
