@@ -98,4 +98,107 @@ class AlmacenamientoServiceTest {
 
         assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
     }
+
+    @Test
+    void deberiaAceptarImagenWebp() throws Exception {
+        AlmacenamientoService service =
+                new AlmacenamientoService(directorioTemporal.toString());
+
+        byte[] firma = {
+                'R', 'I', 'F', 'F', 0, 0, 0, 0,
+                'W', 'E', 'B', 'P'
+        };
+
+        MockMultipartFile archivo = new MockMultipartFile(
+                "archivo", "foto.bin", "application/octet-stream", firma);
+
+        var resultado = service.guardarImagen(archivo);
+
+        assertEquals("image/webp", resultado.contentType());
+        assertTrue(resultado.ruta().endsWith(".webp"));
+    }
+
+    @Test
+    void deberiaAceptarVideoMp4() throws Exception {
+        AlmacenamientoService service =
+                new AlmacenamientoService(directorioTemporal.toString());
+
+        byte[] firma = {0, 0, 0, 12, 'f', 't', 'y', 'p', 0, 0, 0, 0};
+
+        MockMultipartFile archivo = new MockMultipartFile(
+                "archivo", "video.bin", "application/octet-stream", firma);
+
+        var resultado = service.guardarMedia(archivo);
+
+        assertEquals("video/mp4", resultado.contentType());
+        assertTrue(resultado.ruta().endsWith(".mp4"));
+    }
+
+    @Test
+    void deberiaAceptarVideoWebm() throws Exception {
+        AlmacenamientoService service =
+                new AlmacenamientoService(directorioTemporal.toString());
+
+        byte[] firma = {0x1A, 0x45, (byte) 0xDF, (byte) 0xA3};
+
+        MockMultipartFile archivo = new MockMultipartFile(
+                "archivo", "video.bin", "application/octet-stream", firma);
+
+        var resultado = service.guardarMedia(archivo);
+
+        assertEquals("video/webm", resultado.contentType());
+        assertTrue(resultado.ruta().endsWith(".webm"));
+    }
+
+    @Test
+    void deberiaRechazarVideoComoAvatar() throws Exception {
+        AlmacenamientoService service =
+                new AlmacenamientoService(directorioTemporal.toString());
+
+        byte[] firma = {0, 0, 0, 12, 'f', 't', 'y', 'p'};
+
+        MockMultipartFile archivo = new MockMultipartFile(
+                "archivo", "avatar.png", "image/png", firma);
+
+        var error = assertThrows(
+                ResponseStatusException.class,
+                () -> service.guardarImagen(archivo));
+
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+    }
+
+    @Test
+    void deberiaRechazarArchivosNulosYVacios() throws Exception {
+        AlmacenamientoService service =
+                new AlmacenamientoService(directorioTemporal.toString());
+
+        var errorNulo = assertThrows(
+                ResponseStatusException.class,
+                () -> service.guardarMedia(null));
+
+        MockMultipartFile vacio = new MockMultipartFile(
+                "archivo", "vacio.png", "image/png", new byte[0]);
+
+        var errorVacio = assertThrows(
+                ResponseStatusException.class,
+                () -> service.guardarMedia(vacio));
+
+        assertEquals(HttpStatus.BAD_REQUEST, errorNulo.getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST, errorVacio.getStatusCode());
+    }
+
+    @Test
+    void deberiaAceptarImagenComoMedia() throws Exception {
+        AlmacenamientoService service =
+                new AlmacenamientoService(directorioTemporal.toString());
+
+        MockMultipartFile archivo = new MockMultipartFile(
+                "archivo", "foto.png", "image/png", FIRMA_PNG);
+
+        var resultado = service.guardarMedia(archivo);
+
+        assertEquals("image/png", resultado.contentType());
+        assertTrue(resultado.ruta().endsWith(".png"));
+    }
+
 }

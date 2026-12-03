@@ -143,6 +143,22 @@ public class EventoService {
         return comentarioEventoRepository.findByEventoIdOrderByCreadoEnDesc(eventoId);
     }
 
+    public void eliminarComentarioOfensivo(Long eventoId, Long comentarioId) {
+        exigirEvento(eventoId);
+
+        ComentarioEvento comentario = comentarioEventoRepository.findById(comentarioId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Comentario no encontrado"));
+
+        if (comentario.getEvento() == null
+                || !eventoId.equals(comentario.getEvento().getId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Comentario no encontrado");
+        }
+
+        comentarioEventoRepository.delete(comentario);
+    }
+
     public Double promedioValoracion(Long eventoId) {
         List<ComentarioEvento> comentarios = listarComentarios(eventoId);
         if (comentarios.isEmpty()) {

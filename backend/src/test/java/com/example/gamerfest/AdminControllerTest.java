@@ -17,7 +17,7 @@ class AdminControllerTest {
     @Test
     void deberiaCambiarRolYResponderSinContenido() throws Exception {
         UsuarioService service = mock(UsuarioService.class);
-        AdminController controller = new AdminController(service);
+        AdminController controller = new AdminController(service, mock(EventoService.class));
 
         MockMvc mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
@@ -32,4 +32,40 @@ class AdminControllerTest {
 
         verify(service).cambiarRol(1L, "ADMIN", "admin");
     }
+
+    @Test
+    void deberiaEliminarComentarioOfensivoYResponder204() throws Exception {
+        EventoService eventos = mock(EventoService.class);
+
+        AdminController controller = new AdminController(
+                mock(UsuarioService.class), eventos);
+
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(controller).build();
+
+        mvc.perform(delete("/api/admin/eventos/1/comentarios/2"))
+                .andExpect(status().isNoContent());
+
+        verify(eventos).eliminarComentarioOfensivo(1L, 2L);
+    }
+
+    @Test
+    void deberiaResponder404CuandoComentarioNoExiste() throws Exception {
+        EventoService eventos = mock(EventoService.class);
+
+        doThrow(new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.NOT_FOUND,
+                "Comentario no encontrado"))
+                .when(eventos).eliminarComentarioOfensivo(1L, 2L);
+
+        AdminController controller = new AdminController(
+                mock(UsuarioService.class), eventos);
+
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(controller).build();
+
+        mvc.perform(delete("/api/admin/eventos/1/comentarios/2"))
+                .andExpect(status().isNotFound());
+
+        verify(eventos).eliminarComentarioOfensivo(1L, 2L);
+    }
+
 }

@@ -5,6 +5,7 @@ import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,9 +18,23 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminController {
 
     private final UsuarioService usuarioService;
+    private final EventoService eventoService;
 
-    public AdminController(UsuarioService usuarioService) {
+    public AdminController(
+            UsuarioService usuarioService,
+            EventoService eventoService) {
         this.usuarioService = usuarioService;
+        this.eventoService = eventoService;
+    }
+
+    @DeleteMapping("/eventos/{eventoId}/comentarios/{comentarioId}")
+    public ResponseEntity<Void> eliminarComentarioOfensivo(
+            @PathVariable Long eventoId,
+            @PathVariable Long comentarioId) {
+
+        eventoService.eliminarComentarioOfensivo(eventoId, comentarioId);
+
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/usuarios")
