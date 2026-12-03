@@ -39,3 +39,6 @@ build/
 ### Uploads locales (Docker usa volumen uploads_data) ###
 uploads/
 backend/uploads/
+
+# cursor
+.cursor/
