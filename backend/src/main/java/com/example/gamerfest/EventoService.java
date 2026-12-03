@@ -110,12 +110,13 @@ public class EventoService {
         Evento evento = exigirEvento(eventoId);
         exigirEsDueno(evento, email);
 
-        String ruta = almacenamientoService.guardarMedia(archivo);
+        AlmacenamientoService.ArchivoGuardado guardado =
+                almacenamientoService.guardarMedia(archivo);
         EventoMedia media = new EventoMedia(
                 evento,
-                ruta,
+                guardado.ruta(),
                 archivo.getOriginalFilename(),
-                archivo.getContentType());
+                guardado.contentType());
 
         return eventoMediaRepository.save(media);
     }

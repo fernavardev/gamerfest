@@ -63,7 +63,8 @@ public class PerfilController {
         perfil.setNotificaciones(notificaciones);
 
         if (avatar != null && !avatar.isEmpty()) {
-            perfil.setAvatar(almacenamientoService.guardarImagen(avatar));
+            perfil.setAvatar(
+                    almacenamientoService.guardarImagen(avatar).ruta());
         }
 
         perfilService.guardar(perfil);
