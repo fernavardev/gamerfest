@@ -38,6 +38,14 @@ class WebSecurityConfigTest {
     }
 
     @Test
+    @WithMockUser(username = "usuario", roles = "USER")
+    void deberiaDenegarModeracionDeComentariosAUsuarioNormal() throws Exception {
+        mvc.perform(post("/admin/eventos/1/comentarios/2/eliminar")
+                        .with(csrf()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     @WithMockUser(username = "admin", roles = "ADMIN")
     void deberiaPermitirAccesoAdministrativoAAdmin() throws Exception {
         when(backendApiClient.listarUsuarios(any())).thenReturn(java.util.List.of());

@@ -92,4 +92,34 @@ class AdminControllerTest {
         mvc.perform(post("/admin/usuarios/1/rol").param("rol", "ADMIN"))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void deberiaEliminarComentarioOfensivoYRedirigir() throws Exception {
+        mvc.perform(post(
+                        "/admin/eventos/1/comentarios/2/eliminar"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/eventos/1"))
+                .andExpect(flash().attribute(
+                        "mensaje", "Comentario eliminado."));
+
+        verify(client).eliminarComentarioOfensivo(
+                any(HttpSession.class), eq(1L), eq(2L));
+    }
+
+    @Test
+    void deberiaPropagarErrorAlEliminarComentarioOfensivo() throws Exception {
+        doThrow(HttpClientErrorException.create(
+                        HttpStatus.NOT_FOUND,
+                        "Not Found",
+                        HttpHeaders.EMPTY,
+                        null,
+                        null))
+                .when(client)
+                .eliminarComentarioOfensivo(
+                        any(HttpSession.class), eq(1L), eq(2L));
+
+        mvc.perform(post(
+                        "/admin/eventos/1/comentarios/2/eliminar"))
+                .andExpect(status().isNotFound());
+    }
 }

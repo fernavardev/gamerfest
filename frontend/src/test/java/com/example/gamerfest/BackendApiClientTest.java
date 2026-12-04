@@ -556,6 +556,18 @@ class BackendApiClientTest {
     }
 
     @Test
+    void deberiaEliminarComentarioOfensivo() {
+        server.expect(requestTo(
+                        BASE_URL + "/api/admin/eventos/1/comentarios/2"))
+                .andExpect(method(HttpMethod.DELETE))
+                .andExpect(header("Authorization", "Bearer token-test"))
+                .andRespond(withSuccess());
+
+        client.eliminarComentarioOfensivo(session, 1L, 2L);
+        server.verify();
+    }
+
+    @Test
     void deberiaUsarSesionAlRequerirToken() {
         HttpSession sinToken = new MockHttpSession();
 
