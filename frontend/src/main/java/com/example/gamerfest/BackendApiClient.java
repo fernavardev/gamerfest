@@ -342,4 +342,19 @@ public class BackendApiClient {
                 .retrieve()
                 .toBodilessEntity();
     }
+
+    public void eliminarComentarioOfensivo(
+            HttpSession session,
+            Long eventoId,
+            Long comentarioId) {
+
+        String token = tokenStore.requireToken(session);
+
+        restClient.delete()
+                .uri("/api/admin/eventos/{eventoId}/comentarios/{comentarioId}",
+                        eventoId, comentarioId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .retrieve()
+                .toBodilessEntity();
+    }
 }

@@ -99,6 +99,14 @@
                        th:text="${#temporals.format(comentario.creadoEn, 'dd/MM/yyyy HH:mm')}">
                         fecha
                     </p>
+                    <form sec:authorize="hasRole('ADMIN')"
+                          th:action="@{/admin/eventos/{eventoId}/comentarios/{comentarioId}/eliminar(eventoId=${evento.id}, comentarioId=${comentario.id})}"
+                          method="post">
+                        <button type="submit" class="btn btn--danger"
+                                style="padding: 0.3rem 0.7rem; font-size: 0.8rem;">
+                            Eliminar comentario
+                        </button>
+                    </form>
                 </article>
             </div>
             <p class="empty-state panel" th:if="${comentarios == null or comentarios.isEmpty()}">

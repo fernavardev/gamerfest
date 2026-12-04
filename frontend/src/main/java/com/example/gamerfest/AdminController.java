@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -45,6 +46,25 @@ public class AdminController {
             backendApiClient.cambiarRol(session, id, rol);
 
             return "redirect:/admin";
+
+        } catch (HttpClientErrorException e) {
+            throw new ResponseStatusException(e.getStatusCode());
+        }
+    }
+
+    @PostMapping("/admin/eventos/{eventoId}/comentarios/{comentarioId}/eliminar")
+    public String eliminarComentarioOfensivo(
+            @PathVariable Long eventoId,
+            @PathVariable Long comentarioId,
+            HttpSession session,
+            RedirectAttributes redirectAttributes) {
+
+        try {
+            backendApiClient.eliminarComentarioOfensivo(
+                    session, eventoId, comentarioId);
+            redirectAttributes.addFlashAttribute(
+                    "mensaje", "Comentario eliminado.");
+            return "redirect:/eventos/" + eventoId;
 
         } catch (HttpClientErrorException e) {
             throw new ResponseStatusException(e.getStatusCode());
