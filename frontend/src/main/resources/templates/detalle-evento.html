@@ -90,16 +90,19 @@
 
             <div th:if="${comentarios != null and !comentarios.isEmpty()}" class="comments-list">
                 <article class="panel comment-card" th:each="comentario : ${comentarios}">
-                    <div class="card__meta">
-                        <strong th:text="${comentario.autorEmail}">autor</strong>
-                        <span th:text="${comentario.valoracion} + ' / 5'">3 / 5</span>
+                    <div class="comment-card__body">
+                        <div class="card__meta">
+                            <strong th:text="${comentario.autorEmail}">autor</strong>
+                            <span th:text="${comentario.valoracion} + ' / 5'">3 / 5</span>
+                        </div>
+                        <p th:text="${comentario.texto}">Comentario</p>
+                        <p class="comment-date"
+                           th:text="${#temporals.format(comentario.creadoEn, 'dd/MM/yyyy HH:mm')}">
+                            fecha
+                        </p>
                     </div>
-                    <p th:text="${comentario.texto}">Comentario</p>
-                    <p class="comment-date"
-                       th:text="${#temporals.format(comentario.creadoEn, 'dd/MM/yyyy HH:mm')}">
-                        fecha
-                    </p>
                     <form sec:authorize="hasRole('ADMIN')"
+                          class="comment-card__actions"
                           th:action="@{/admin/eventos/{eventoId}/comentarios/{comentarioId}/eliminar(eventoId=${evento.id}, comentarioId=${comentario.id})}"
                           method="post">
                         <button type="submit" class="btn btn--danger"
