@@ -72,8 +72,9 @@
                               class="form-stack"
                               style="margin-top: 0.75rem;">
                             <div class="form-field">
-                                <label th:for="'archivo-' + ${evento.id}">Foto o video</label>
+                                <label for="archivo" th:for="'archivo-' + ${evento.id}">Foto o video</label>
                                 <input type="file"
+                                       id="archivo"
                                        th:id="'archivo-' + ${evento.id}"
                                        name="archivo"
                                        accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
