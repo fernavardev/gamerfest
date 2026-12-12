@@ -15,4 +15,15 @@ class PerfilUsuarioTest {
         assertEquals("usuario@example.com", perfil.getEmail());
         assertEquals("Usuario Test", perfil.getNombre());
     }
+
+
+    @Test
+    void deberiaAlmacenarIdentificadorDelPerfil() {
+        PerfilUsuario perfil = new PerfilUsuario();
+
+        perfil.setId(1L);
+
+        assertEquals(Long.valueOf(1L), perfil.getId());
+    }
+
 }

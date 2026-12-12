@@ -37,4 +37,27 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.token").value("token-test"))
                 .andExpect(jsonPath("$.rol").value("USER"));
     }
+
+
+    @Test
+    void deberiaRechazarCredencialesIncorrectas() {
+        var auth = mock(AuthService.class);
+        var jwt = mock(JwtService.class);
+        var controller = new AuthController(auth, jwt);
+
+        when(auth.autenticar("usuario", "incorrecta")).thenReturn(null);
+
+        var respuesta = controller.login(java.util.Map.of(
+                "username", "usuario", "password", "incorrecta"));
+
+        org.junit.jupiter.api.Assertions.assertEquals(
+                401, respuesta.getStatusCode().value());
+
+        org.junit.jupiter.api.Assertions.assertEquals(
+                java.util.Map.of("error", "Credenciales incorrectas"),
+                respuesta.getBody());
+
+        verifyNoInteractions(jwt);
+    }
+
 }

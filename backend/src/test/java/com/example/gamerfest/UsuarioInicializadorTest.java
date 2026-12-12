@@ -39,4 +39,32 @@ class UsuarioInicializadorTest {
                 "admin".equals(usuario.getUsername())
                 && "ADMIN".equals(usuario.getRol())));
     }
+
+
+    @Test
+    void deberiaEvitarDuplicarUsuariosYPerfilesExistentes() {
+        var repository = mock(UsuarioRepository.class);
+        var perfiles = mock(PerfilService.class);
+        var encoder = mock(PasswordEncoder.class);
+
+        var inicializador = new UsuarioInicializador(
+                repository, perfiles, encoder);
+
+        when(repository.findByUsername(anyString()))
+                .thenReturn(Optional.of(
+                        new Usuario("existente", "hash", "USER")));
+
+        when(perfiles.buscarPorEmail(anyString()))
+                .thenReturn(new PerfilUsuario("existente", "Existente"));
+
+        inicializador.inicializarUsuarios();
+
+        verify(repository, times(3)).findByUsername(anyString());
+        verify(perfiles, times(3)).buscarPorEmail(anyString());
+
+        verify(repository, never()).save(any(Usuario.class));
+        verify(perfiles, never()).guardar(any(PerfilUsuario.class));
+        verifyNoInteractions(encoder);
+    }
+
 }

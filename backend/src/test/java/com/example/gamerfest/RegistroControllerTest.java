@@ -41,4 +41,50 @@ class RegistroControllerTest {
         verify(repository).save(any(Usuario.class));
         verify(perfilService).guardar(any(PerfilUsuario.class));
     }
+
+
+    @Test
+    void deberiaRechazarCorreoAusenteOInvalido() {
+        var repository = mock(UsuarioRepository.class);
+        var encoder = mock(PasswordEncoder.class);
+        var perfiles = mock(PerfilService.class);
+        var controller = new RegistroController(repository, encoder, perfiles);
+
+        var ausente = controller.registrarUsuario(
+                java.util.Map.of("nombre", "Usuario", "password", "test"));
+
+        var invalido = controller.registrarUsuario(
+                java.util.Map.of("email", "correo-invalido",
+                        "nombre", "Usuario", "password", "test"));
+
+        org.junit.jupiter.api.Assertions.assertEquals(
+                400, ausente.getStatusCode().value());
+        org.junit.jupiter.api.Assertions.assertEquals(
+                400, invalido.getStatusCode().value());
+
+        verifyNoInteractions(repository, encoder, perfiles);
+    }
+
+    @Test
+    void deberiaRechazarCorreoYaRegistrado() {
+        var repository = mock(UsuarioRepository.class);
+        var encoder = mock(PasswordEncoder.class);
+        var perfiles = mock(PerfilService.class);
+        var controller = new RegistroController(repository, encoder, perfiles);
+
+        when(repository.findByUsername("usuario@test.cl"))
+                .thenReturn(Optional.of(
+                        new Usuario("usuario@test.cl", "hash", "USER")));
+
+        var respuesta = controller.registrarUsuario(
+                java.util.Map.of("email", "usuario@test.cl",
+                        "nombre", "Usuario", "password", "test"));
+
+        org.junit.jupiter.api.Assertions.assertEquals(
+                409, respuesta.getStatusCode().value());
+
+        verify(repository, never()).save(any(Usuario.class));
+        verifyNoInteractions(encoder, perfiles);
+    }
+
 }

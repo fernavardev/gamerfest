@@ -26,4 +26,48 @@ class AuthServiceTest {
 
         assertSame(usuario, resultado);
     }
+
+
+    @Test
+    void deberiaRechazarCredencialesAusentes() {
+        var repository = mock(UsuarioRepository.class);
+        var encoder = mock(PasswordEncoder.class);
+        var service = new AuthService(repository, encoder);
+
+        assertNull(service.autenticar(null, "password"));
+        assertNull(service.autenticar("usuario", null));
+
+        verifyNoInteractions(repository, encoder);
+    }
+
+    @Test
+    void deberiaRechazarUsuarioInexistente() {
+        var repository = mock(UsuarioRepository.class);
+        var encoder = mock(PasswordEncoder.class);
+        var service = new AuthService(repository, encoder);
+
+        when(repository.findByUsername("desconocido"))
+                .thenReturn(Optional.empty());
+
+        assertNull(service.autenticar("desconocido", "password"));
+
+        verifyNoInteractions(encoder);
+    }
+
+    @Test
+    void deberiaRechazarPasswordIncorrecta() {
+        var repository = mock(UsuarioRepository.class);
+        var encoder = mock(PasswordEncoder.class);
+        var service = new AuthService(repository, encoder);
+
+        var usuario = new Usuario("usuario", "hash", "USER");
+
+        when(repository.findByUsername("usuario"))
+                .thenReturn(Optional.of(usuario));
+        when(encoder.matches("incorrecta", "hash")).thenReturn(false);
+
+        assertNull(service.autenticar("usuario", "incorrecta"));
+        verify(encoder).matches("incorrecta", "hash");
+    }
+
 }

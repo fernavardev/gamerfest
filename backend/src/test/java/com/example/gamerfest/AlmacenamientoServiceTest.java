@@ -201,4 +201,101 @@ class AlmacenamientoServiceTest {
         assertTrue(resultado.ruta().endsWith(".png"));
     }
 
+
+
+    @Test
+    void deberiaRechazarFlujoSinContenido() throws Exception {
+        var service = new AlmacenamientoService(directorioTemporal.toString());
+        var archivo = org.mockito.Mockito.mock(
+                org.springframework.web.multipart.MultipartFile.class);
+
+        org.mockito.Mockito.when(archivo.isEmpty()).thenReturn(false);
+        org.mockito.Mockito.when(archivo.getInputStream())
+                .thenReturn(new java.io.ByteArrayInputStream(new byte[0]));
+
+        var error = assertThrows(ResponseStatusException.class,
+                () -> service.guardarMedia(archivo));
+
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+        assertEquals("El archivo es obligatorio", error.getReason());
+    }
+
+    @Test
+    void deberiaInformarErrorDeLectura() throws Exception {
+        var service = new AlmacenamientoService(directorioTemporal.toString());
+        var archivo = org.mockito.Mockito.mock(
+                org.springframework.web.multipart.MultipartFile.class);
+
+        org.mockito.Mockito.when(archivo.isEmpty()).thenReturn(false);
+        org.mockito.Mockito.when(archivo.getInputStream())
+                .thenThrow(new java.io.IOException("Error de lectura"));
+
+        var error = assertThrows(ResponseStatusException.class,
+                () -> service.guardarMedia(archivo));
+
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+        assertEquals("No se pudo leer el archivo", error.getReason());
+    }
+
+    @Test
+    void deberiaInformarErrorAlGuardarArchivo() throws Exception {
+        var service = new AlmacenamientoService(directorioTemporal.toString());
+        var archivo = org.mockito.Mockito.mock(
+                org.springframework.web.multipart.MultipartFile.class);
+
+        org.mockito.Mockito.when(archivo.isEmpty()).thenReturn(false);
+        org.mockito.Mockito.when(archivo.getInputStream())
+                .thenReturn(new java.io.ByteArrayInputStream(FIRMA_PNG))
+                .thenThrow(new java.io.IOException("Error de almacenamiento"));
+
+        var error = assertThrows(ResponseStatusException.class,
+                () -> service.guardarMedia(archivo));
+
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, error.getStatusCode());
+        assertEquals("No se pudo guardar el archivo", error.getReason());
+    }
+
+    @Test
+    void deberiaRechazarFirmasWebpIncompletas() throws Exception {
+        var service = new AlmacenamientoService(directorioTemporal.toString());
+
+        for (int i = 8; i <= 11; i++) {
+            byte[] firma = {
+                    'R', 'I', 'F', 'F', 0, 0, 0, 0,
+                    'W', 'E', 'B', 'P'
+            };
+
+            firma[i] = 'X';
+
+            var archivo = new MockMultipartFile(
+                    "archivo", "foto.webp", "image/webp", firma);
+
+            var error = assertThrows(ResponseStatusException.class,
+                    () -> service.guardarMedia(archivo));
+
+            assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+        }
+    }
+
+    @Test
+    void deberiaRechazarFirmasMp4Incompletas() throws Exception {
+        var service = new AlmacenamientoService(directorioTemporal.toString());
+
+        for (int i = 5; i <= 7; i++) {
+            byte[] firma = {
+                    0, 0, 0, 12, 'f', 't', 'y', 'p', 0, 0, 0, 0
+            };
+
+            firma[i] = 'X';
+
+            var archivo = new MockMultipartFile(
+                    "archivo", "video.mp4", "video/mp4", firma);
+
+            var error = assertThrows(ResponseStatusException.class,
+                    () -> service.guardarMedia(archivo));
+
+            assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+        }
+    }
+
 }

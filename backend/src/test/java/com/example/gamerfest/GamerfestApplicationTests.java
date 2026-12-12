@@ -12,4 +12,21 @@ class GamerfestApplicationTests {
 	void contextLoads() {
 	}
 
+
+
+    @Test
+    void deberiaDelegarArranqueEnSpringApplication() {
+        String[] args = {"--spring.profiles.active=test"};
+
+        try (var spring = org.mockito.Mockito.mockStatic(
+                org.springframework.boot.SpringApplication.class)) {
+
+            GamerfestApplication.main(args);
+
+            spring.verify(() ->
+                    org.springframework.boot.SpringApplication.run(
+                            GamerfestApplication.class, args));
+        }
+    }
+
 }

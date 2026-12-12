@@ -23,4 +23,23 @@ class MiUserDetailsServiceTest {
         assertSame(usuario, resultado);
         assertEquals("usuario", resultado.getUsername());
     }
+
+
+    @Test
+    void deberiaInformarUsuarioInexistente() {
+        var repository = mock(UsuarioRepository.class);
+        var service = new MiUserDetailsService(repository);
+
+        when(repository.findByUsername("desconocido"))
+                .thenReturn(Optional.empty());
+
+        var error = assertThrows(
+                org.springframework.security.core.userdetails
+                        .UsernameNotFoundException.class,
+                () -> service.loadUserByUsername("desconocido"));
+
+        assertEquals("Usuario no encontrado: desconocido",
+                error.getMessage());
+    }
+
 }

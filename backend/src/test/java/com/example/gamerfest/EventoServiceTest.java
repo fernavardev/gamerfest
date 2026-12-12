@@ -424,4 +424,166 @@ class EventoServiceTest {
         verify(archivos, never()).delete(any());
     }
 
+
+
+    @Test
+    void deberiaBuscarEventosMedianteFiltros() {
+        var repository = mock(EventoRepository.class);
+        var service = crearServicioModeracion(
+                repository, mock(ComentarioEventoRepository.class));
+        var eventos = List.of(new Evento());
+
+        when(repository.findAll(
+                org.mockito.ArgumentMatchers.<org.springframework.data.jpa.domain.Specification<Evento>>any()))
+                .thenReturn(eventos);
+
+        var resultado = service.buscar(
+                "Festival", "Minecraft", "Torneo", "Chile", "Santiago",
+                java.time.LocalDate.of(2026, 12, 20), Modalidad.PRESENCIAL);
+
+        assertEquals(eventos, resultado);
+        verify(repository).findAll(
+                org.mockito.ArgumentMatchers.<org.springframework.data.jpa.domain.Specification<Evento>>any());
+    }
+
+    @Test
+    void deberiaCrearEventoConTodosLosDatos() {
+        var repository = mock(EventoRepository.class);
+        var service = crearServicioModeracion(
+                repository, mock(ComentarioEventoRepository.class));
+        var datos = new EventoRequest();
+        var fecha = java.time.LocalDate.of(2026, 12, 20);
+        var hora = java.time.LocalTime.of(15, 30);
+
+        datos.setNombre("Festival Gamer");
+        datos.setCategoria("Torneo");
+        datos.setFecha(fecha);
+        datos.setHora(hora);
+        datos.setDireccion("Av. Principal 123");
+        datos.setDescripcion("Competencia gamer");
+        datos.setOrganizador("GamerFest");
+        datos.setServicios("Internet");
+        datos.setExpositores("Estudio Gamer");
+        datos.setDestacado(true);
+        datos.setVideojuego("Minecraft");
+        datos.setPais("Chile");
+        datos.setCiudad("Santiago");
+        datos.setModalidad(Modalidad.PRESENCIAL);
+
+        when(repository.save(any(Evento.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        var evento = service.crear(datos, "usuario@test.cl");
+
+        assertEquals("Festival Gamer", evento.getNombre());
+        assertEquals("Torneo", evento.getCategoria());
+        assertEquals(fecha, evento.getFecha());
+        assertEquals(hora, evento.getHora());
+        assertEquals("Av. Principal 123", evento.getDireccion());
+        assertEquals("Competencia gamer", evento.getDescripcion());
+        assertEquals("GamerFest", evento.getOrganizador());
+        assertEquals("Internet", evento.getServicios());
+        assertEquals("Estudio Gamer", evento.getExpositores());
+        assertTrue(evento.isDestacado());
+        assertEquals("Minecraft", evento.getVideojuego());
+        assertEquals("Chile", evento.getPais());
+        assertEquals("Santiago", evento.getCiudad());
+        assertEquals(Modalidad.PRESENCIAL, evento.getModalidad());
+        assertEquals("usuario@test.cl", evento.getPublicadorEmail());
+
+        verify(repository).save(evento);
+    }
+
+    @Test
+    void deberiaListarMediaDeEventoExistente() {
+        var eventos = mock(EventoRepository.class);
+        var media = mock(EventoMediaRepository.class);
+        var service = new EventoService(
+                eventos, media,
+                mock(ComentarioEventoRepository.class),
+                mock(AlmacenamientoService.class),
+                "http://localhost:8080");
+
+        var archivos = List.of(new EventoMedia());
+
+        when(eventos.findById(1L))
+                .thenReturn(java.util.Optional.of(new Evento()));
+        when(media.findByEventoId(1L)).thenReturn(archivos);
+
+        assertEquals(archivos, service.listarMedia(1L));
+        verify(media).findByEventoId(1L);
+    }
+
+
+
+    @Test
+    void deberiaAgregarMediaAlEventoDelPropietario() {
+        var eventos = mock(EventoRepository.class);
+        var archivos = mock(EventoMediaRepository.class);
+        var almacenamiento = mock(AlmacenamientoService.class);
+        var service = new EventoService(
+                eventos, archivos,
+                mock(ComentarioEventoRepository.class),
+                almacenamiento, "http://localhost:8080");
+
+        var evento = new Evento();
+        evento.setId(1L);
+        evento.setPublicadorEmail("dueno@test.cl");
+
+        var archivo = new org.springframework.mock.web.MockMultipartFile(
+                "archivo", "foto.png", "image/png", new byte[]{1, 2, 3});
+
+        when(eventos.findById(1L))
+                .thenReturn(java.util.Optional.of(evento));
+        when(almacenamiento.guardarMedia(archivo))
+                .thenReturn(new AlmacenamientoService.ArchivoGuardado(
+                        "/uploads/foto.png", "image/png"));
+        when(archivos.save(any(EventoMedia.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        var resultado = service.agregarMedia(1L, "dueno@test.cl", archivo);
+
+        assertSame(evento, resultado.getEvento());
+        assertEquals("/uploads/foto.png", resultado.getRuta());
+        assertEquals("foto.png", resultado.getNombreOriginal());
+        assertEquals("image/png", resultado.getContentType());
+
+        verify(almacenamiento).guardarMedia(archivo);
+        verify(archivos).save(resultado);
+    }
+
+    @Test
+    void deberiaGenerarEnlacesCompartidosConDatosCodificados() {
+        var eventos = mock(EventoRepository.class);
+        var service = crearServicioModeracion(
+                eventos, mock(ComentarioEventoRepository.class));
+
+        var evento = new Evento();
+        evento.setId(1L);
+        evento.setNombre("Festival Gamer");
+        evento.setPublicadorEmail("dueno@test.cl");
+
+        when(eventos.findById(1L))
+                .thenReturn(java.util.Optional.of(evento));
+
+        var enlaces = service.generarEnlacesCompartir(1L, "dueno@test.cl");
+
+        String url = "http://localhost:8080/eventos/1";
+        String urlCodificada = java.net.URLEncoder.encode(
+                url, java.nio.charset.StandardCharsets.UTF_8);
+        String textoCodificado = java.net.URLEncoder.encode(
+                "Mira este evento en GamerFest: Festival Gamer",
+                java.nio.charset.StandardCharsets.UTF_8);
+
+        assertEquals(url, enlaces.getWebUrl());
+        assertEquals("https://twitter.com/intent/tweet?text="
+                + textoCodificado + "&url=" + urlCodificada,
+                enlaces.getTwitter());
+        assertEquals("https://www.facebook.com/sharer/sharer.php?u="
+                + urlCodificada, enlaces.getFacebook());
+        assertEquals("https://wa.me/?text="
+                + textoCodificado + "%20" + urlCodificada,
+                enlaces.getWhatsapp());
+    }
+
 }

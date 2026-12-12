@@ -68,4 +68,26 @@ class AdminControllerTest {
         verify(eventos).eliminarComentarioOfensivo(1L, 2L);
     }
 
+
+
+    @Test
+    void deberiaListarUsuariosComoAdministrador() {
+        var usuarios = mock(UsuarioService.class);
+        var eventos = mock(EventoService.class);
+        var controller = new AdminController(usuarios, eventos);
+        var auth = mock(
+                org.springframework.security.core.Authentication.class);
+
+        var resultado = java.util.List.of(
+                new UsuarioResumen(1L, "usuario", "USER"));
+
+        when(auth.getName()).thenReturn("admin");
+        when(usuarios.listarUsuarios("admin")).thenReturn(resultado);
+
+        org.junit.jupiter.api.Assertions.assertEquals(
+                resultado, controller.listarUsuarios(auth));
+
+        verify(usuarios).listarUsuarios("admin");
+    }
+
 }
